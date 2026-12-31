@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>MD Reader</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="toolbar">
+        <div class="toolbar__left">
+          <div class="brand">
+            <span class="brand__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+              >
+                <path d="M13.5 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9.5l-6-6Z" />
+                <path d="M13.5 3.5v6h6" />
+                <path d="M8.2 15.5v-4l1.9 2.2 1.9-2.2v4" />
+                <path d="M15.3 12.7 17 14.5m0 0 1.7-1.8M17 14.5v-3.6" />
+              </svg>
+            </span>
+            <span class="brand__title">MD Reader</span>
+          </div>
+
+          <div id="file-badge" class="file-badge" hidden>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M13.5 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9.5l-6-6Z" />
+              <path d="M13.5 3.5v6h6" />
+            </svg>
+            <span id="file-name" class="file-badge__name"></span>
+          </div>
+        </div>
+
+        <button
+          id="open-button"
+          class="button button--primary open-button"
+          type="button"
+          data-open-file
+          aria-keyshortcuts="Meta+O Control+O"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3.5 8V6.5A2.5 2.5 0 0 1 6 4h3.2l2 2H18a2.5 2.5 0 0 1 2.5 2.5V10" />
+            <path d="M3.5 10h15.9a1.5 1.5 0 0 1 1.46 1.84l-1.4 6A2.5 2.5 0 0 1 17.02 20H6.2a2.7 2.7 0 0 1-2.62-2.05L3.5 10Z" />
+          </svg>
+          <span class="button__label">Открыть</span>
+          <kbd id="open-shortcut" class="button__shortcut" aria-hidden="true">⌘O</kbd>
+        </button>
+      </header>
+
+      <main id="drop-zone" class="workspace drop-zone" aria-label="Область документа">
+        <article id="viewer" class="markdown-body is-empty" aria-live="polite">
+          <div class="empty-state">
+            <div class="empty-state__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+              >
+                <path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9L14 3.5Z" />
+                <path d="M14 3.5V9h5.5" />
+                <path d="M8.5 13.5h7M8.5 17h4.5" />
+              </svg>
+            </div>
+            <h2 class="empty-state__title">Откройте Markdown-файл</h2>
+            <p class="empty-state__text">
+              Нажмите «Открыть» в верхней панели или перетащите файл в окно.
+              Текст, таблицы, блоки кода и формулы отобразятся сразу.
+            </p>
+            <div class="empty-state__formats" aria-label="Поддерживаемые форматы">
+              <span class="format-chip">.md</span>
+              <span class="format-chip">.markdown</span>
+              <span class="format-chip">.txt</span>
+            </div>
+            <button class="button button--secondary empty-state__button" type="button" data-open-file>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M3.5 8V6.5A2.5 2.5 0 0 1 6 4h3.2l2 2H18a2.5 2.5 0 0 1 2.5 2.5V10" />
+                <path d="M3.5 10h15.9a1.5 1.5 0 0 1 1.46 1.84l-1.4 6A2.5 2.5 0 0 1 17.02 20H6.2a2.7 2.7 0 0 1-2.62-2.05L3.5 10Z" />
+              </svg>
+              <span class="button__label">Выбрать файл</span>
+            </button>
+          </div>
+        </article>
+      </main>
+    </div>
+
+    <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+      <div class="drop-overlay__card">
+        <div class="drop-overlay__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            focusable="false"
+          >
+            <path d="M12 15.5V4.5" />
+            <path d="m7.5 9 4.5-4.5L16.5 9" />
+            <path d="M4 15.5v2A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-2" />
+          </svg>
+        </div>
+        <p class="drop-overlay__title">Отпустите файл, чтобы открыть</p>
+        <p class="drop-overlay__hint">Поддерживаются .md, .markdown и .txt</p>
+      </div>
+    </div>
+
+    <div id="notice" class="notice" role="alert" aria-live="assertive" hidden>
+      <svg
+        class="notice__icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5" />
+        <path d="M12 16.5h.01" />
+      </svg>
+      <p id="notice-text" class="notice__text"></p>
+      <button id="notice-close" class="notice__close" type="button" aria-label="Закрыть сообщение">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
