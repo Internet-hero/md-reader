@@ -30,6 +30,14 @@
       "icons/128x128.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
     ]
   }
 }

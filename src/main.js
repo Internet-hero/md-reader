@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
+import { listen } from "@tauri-apps/api/event";
 import hljs from "highlight.js/lib/common";
 import "highlight.js/styles/github.css";
 import katex from "katex";
@@ -48,6 +49,7 @@ const state = {
 };
 
 let unlistenDragDrop = null;
+let unlistenFileOpened = null;
 
 function configureShortcutHint() {
   if (!elements.openShortcut) return;
@@ -224,6 +226,28 @@ async function handleDrop(paths) {
   await loadFile(path);
 }
 
+async function setupFileOpened() {
+  try {
+    unlistenFileOpened = await listen("file-opened", (event) => {
+      if (typeof event.payload === "string" && event.payload) {
+        void loadFile(event.payload);
+      }
+    });
+  } catch (error) {
+    console.warn("Обработка «открыть с помощью» недоступна:", error);
+  }
+
+  // Файл мог прийти до того, как webview подписался на событие.
+  try {
+    const pending = await invoke("take_pending_file");
+    if (typeof pending === "string" && pending) {
+      void loadFile(pending);
+    }
+  } catch (error) {
+    console.warn("take_pending_file недоступен:", error);
+  }
+}
+
 async function setupNativeDragAndDrop() {
   try {
     const webview = getCurrentWebview();
@@ -282,6 +306,7 @@ function bindEvents() {
     "beforeunload",
     () => {
       unlistenDragDrop?.();
+      unlistenFileOpened?.();
     },
     { once: true },
   );
@@ -291,6 +316,7 @@ function init() {
   configureShortcutHint();
   bindEvents();
   void setupNativeDragAndDrop();
+  void setupFileOpened();
 }
 
 init();
