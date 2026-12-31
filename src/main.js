@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
-import hljs from "highlight.js";
+import hljs from "highlight.js/lib/common";
 import "highlight.js/styles/github.css";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -94,10 +94,20 @@ function displayName(path) {
   return parts[parts.length - 1] || normalized || String(path);
 }
 
+async function openExternal(url) {
+  try {
+    await invoke("open_url", { url });
+  } catch (error) {
+    showError(`Не удалось открыть ссылку: ${describeError(error)}`);
+  }
+}
+
 function updateFileBadge(path) {
-  elements.fileName.textContent = displayName(path);
+  const name = displayName(path);
+  elements.fileName.textContent = name;
   elements.fileBadge.title = path;
   elements.fileBadge.hidden = false;
+  document.title = `${name} — MD Reader`;
 }
 
 function enhanceRenderedContent() {
@@ -112,11 +122,11 @@ function enhanceRenderedContent() {
     wrapper.appendChild(table);
   });
 
-  // External links must not navigate the application webview away.
+  // External links open in the system browser instead of navigating the webview.
   viewer.querySelectorAll("a[href]").forEach((link) => {
     const href = link.getAttribute("href") ?? "";
     if (/^(https?:)?\/\//i.test(href)) {
-      link.setAttribute("target", "_blank");
+      link.dataset.external = "true";
       link.setAttribute("rel", "noopener noreferrer");
     }
   });
@@ -247,6 +257,14 @@ function bindEvents() {
   }
 
   elements.noticeClose.addEventListener("click", clearNotice);
+
+  elements.viewer.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-external]");
+    if (!link) return;
+    event.preventDefault();
+    const href = link.getAttribute("href") ?? "";
+    if (href) void openExternal(href);
+  });
 
   window.addEventListener("keydown", (event) => {
     if (
