@@ -10,6 +10,7 @@ import "katex/dist/katex.min.css";
 import MarkdownIt from "markdown-it";
 import taskLists from "markdown-it-task-lists";
 import texmath from "markdown-it-texmath";
+import mermaid from "mermaid";
 import "./style.css";
 
 const FILE_FILTERS = [
@@ -85,6 +86,11 @@ const elements = {
   searchInput: document.querySelector("#search-input"),
   searchCount: document.querySelector("#search-count"),
   searchClose: document.querySelector("#search-close"),
+  backButton: document.querySelector("#back-button"),
+  forwardButton: document.querySelector("#forward-button"),
+  printButton: document.querySelector("#print-button"),
+  focusToggle: document.querySelector("#focus-toggle"),
+  focusExit: document.querySelector("#focus-exit"),
 };
 
 const state = {
@@ -99,12 +105,16 @@ const state = {
   searchMatches: [],
   searchIndex: 0,
   watchTimer: null,
+  history: [],
+  historyIndex: -1,
+  focusMode: false,
 };
 
 let unlistenDragDrop = null;
 let unlistenFileOpened = null;
 let copyFeedbackTimer = null;
 let tocRaf = null;
+let mermaidSeq = 0;
 
 const darkScheme = window.matchMedia("(prefers-color-scheme: dark)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -180,7 +190,10 @@ function applyTheme(preference) {
   } else {
     root.setAttribute("data-theme", preference);
   }
-  applyHighlightScheme(resolveScheme(preference));
+  const scheme = resolveScheme(preference);
+  applyHighlightScheme(scheme);
+  applyMermaidTheme(scheme);
+  void rerenderMermaidDiagrams();
   updateThemeButton(preference);
 }
 
@@ -369,6 +382,8 @@ function enhanceRenderedContent() {
   // "Copy" button on every code block.
   viewer.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".code-copy")) return;
+    // Mermaid blocks are replaced by rendered SVG afterwards, not copied as code.
+    if (pre.querySelector("code.language-mermaid")) return;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "code-copy";
@@ -378,11 +393,163 @@ function enhanceRenderedContent() {
   });
 }
 
-function renderMarkdown(markdown) {
+/* --------------------------------------------------------------------------
+   Callouts (GitHub-style alerts)
+   -------------------------------------------------------------------------- */
+
+const CALLOUT_TYPES = {
+  note: {
+    label: "Примечание",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11.2V16"/><path d="M12 7.8h.01"/></svg>',
+  },
+  tip: {
+    label: "Совет",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 1 3.4 10.9c-.6.5-.9 1.2-.9 1.9v.2h-5v-.2c0-.7-.3-1.4-.9-1.9A6 6 0 0 1 12 3Z"/></svg>',
+  },
+  important: {
+    label: "Важно",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v6"/><path d="M12 16.5h.01"/></svg>',
+  },
+  warning: {
+    label: "Предупреждение",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.5 2.8 20h18.4L12 4.5Z"/><path d="M12 10v4.2"/><path d="M12 17.2h.01"/></svg>',
+  },
+  caution: {
+    label: "Осторожно",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.3 3.5h7.4l4.8 4.8v7.4l-4.8 4.8H8.3L3.5 15.7V8.3L8.3 3.5Z"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>',
+  },
+  plain: {
+    label: "",
+    icon:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11.2V16"/><path d="M12 7.8h.01"/></svg>',
+  },
+};
+
+function transformCallouts() {
+  elements.viewer.querySelectorAll("blockquote").forEach((blockquote) => {
+    const first = blockquote.querySelector(":scope > p");
+    if (!first) return;
+
+    const match = /^\[!([A-Za-z]+)\]\s*\n?/.exec(first.textContent);
+    if (!match) return;
+
+    const raw = match[1].toLowerCase();
+    const type = Object.prototype.hasOwnProperty.call(CALLOUT_TYPES, raw)
+      ? raw
+      : "plain";
+
+    // Remove the "[!TYPE]" marker from the first paragraph.
+    const walker = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    if (textNode) {
+      textNode.nodeValue = textNode.nodeValue.replace(/^\[![A-Za-z]+\]\s*\n?/, "");
+    }
+    if (first.textContent.trim() === "") first.remove();
+
+    blockquote.classList.add("callout", `callout--${type}`);
+    blockquote.dataset.callout = type;
+
+    const meta = CALLOUT_TYPES[type];
+    const header = document.createElement("div");
+    header.className = "callout__header";
+    header.innerHTML = meta.icon;
+    if (meta.label) {
+      const title = document.createElement("span");
+      title.className = "callout__title";
+      title.textContent = meta.label;
+      header.appendChild(title);
+    }
+    blockquote.prepend(header);
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Mermaid diagrams
+   -------------------------------------------------------------------------- */
+
+function applyMermaidTheme(scheme) {
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: scheme === "dark" ? "dark" : "default",
+  });
+}
+
+async function renderMermaidBlock(source) {
+  const id = `mermaid-${mermaidSeq++}`;
+  const wrapper = document.createElement("div");
+  wrapper.className = "mermaid-block";
+  wrapper.dataset.mermaidSource = source;
+
+  try {
+    const result = await mermaid.render(id, source);
+    wrapper.innerHTML = result.svg ?? "";
+    if (typeof result.bindFunctions === "function") {
+      result.bindFunctions(wrapper);
+    }
+  } catch (error) {
+    wrapper.classList.add("is-error");
+    const message = document.createElement("p");
+    message.className = "mermaid-error__message";
+    message.textContent = "Не удалось отрендерить диаграмму Mermaid.";
+    const detail = document.createElement("pre");
+    detail.className = "mermaid-error__detail";
+    detail.textContent = describeError(error);
+    wrapper.append(message, detail);
+  }
+
+  return wrapper;
+}
+
+async function renderMermaidDiagrams() {
+  const { viewer } = elements;
+  const blocks = Array.from(
+    viewer.querySelectorAll("pre > code.language-mermaid"),
+  );
+  if (blocks.length === 0) return;
+
+  await Promise.all(
+    blocks.map(async (code) => {
+      const pre = code.parentElement;
+      if (!pre) return;
+      const source = (code.textContent ?? "").trim();
+      const rendered = await renderMermaidBlock(source);
+      if (pre.isConnected) pre.replaceWith(rendered);
+    }),
+  );
+}
+
+async function rerenderMermaidDiagrams() {
+  const { viewer } = elements;
+  const blocks = Array.from(viewer.querySelectorAll("[data-mermaid-source]"));
+  if (blocks.length === 0) return;
+
+  await Promise.all(
+    blocks.map(async (block) => {
+      const source = block.dataset.mermaidSource ?? "";
+      const rendered = await renderMermaidBlock(source);
+      if (block.isConnected) block.replaceWith(rendered);
+    }),
+  );
+
+  // Keep the "unhighlighted" snapshot current, but only when no search marks
+  // are on the page (otherwise the snapshot would capture <mark> elements).
+  if (state.searchMatches.length === 0) {
+    state.cleanHtml = viewer.innerHTML;
+  }
+}
+
+async function renderMarkdown(markdown) {
   elements.viewer.innerHTML = md.render(markdown);
   elements.viewer.classList.remove("is-empty");
   hljs.highlightAll();
   enhanceRenderedContent();
+  transformCallouts();
+  await renderMermaidDiagrams();
   buildToc();
   state.renderedText = markdown;
   state.cleanHtml = elements.viewer.innerHTML;
@@ -393,7 +560,7 @@ function renderMarkdown(markdown) {
    Loading a file
    -------------------------------------------------------------------------- */
 
-async function loadFile(path) {
+async function loadFile(path, options = {}) {
   if (typeof path !== "string" || !path.trim()) return;
 
   const requestId = ++state.requestId;
@@ -407,10 +574,13 @@ async function loadFile(path) {
     if (requestId !== state.requestId) return;
 
     const text = typeof markdown === "string" ? markdown : String(markdown ?? "");
-    renderMarkdown(text);
+    await renderMarkdown(text);
+    if (requestId !== state.requestId) return;
+
     state.currentPath = path;
     updateFileBadge(path);
     addRecent(path);
+    if (options.history !== false) recordHistory(path);
     elements.dropZone.scrollTop = 0;
     startWatching();
   } catch (error) {
@@ -440,6 +610,44 @@ async function chooseFile() {
   } catch (error) {
     showError(`Не удалось открыть диалог выбора файла: ${describeError(error)}`);
   }
+}
+
+/* --------------------------------------------------------------------------
+   Navigation history (in-memory, per session)
+   -------------------------------------------------------------------------- */
+
+function recordHistory(path) {
+  if (state.historyIndex < state.history.length - 1) {
+    state.history.length = state.historyIndex + 1;
+  }
+  if (state.history[state.historyIndex] !== path) {
+    state.history.push(path);
+    state.historyIndex = state.history.length - 1;
+  }
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  elements.backButton.disabled = state.historyIndex <= 0;
+  elements.forwardButton.disabled = state.historyIndex >= state.history.length - 1;
+}
+
+function navigateHistory(index) {
+  state.historyIndex = index;
+  updateHistoryButtons();
+  const path = state.history[index];
+  if (!path) return;
+  void loadFile(path, { history: false });
+}
+
+function goBack() {
+  if (state.historyIndex <= 0) return;
+  navigateHistory(state.historyIndex - 1);
+}
+
+function goForward() {
+  if (state.historyIndex >= state.history.length - 1) return;
+  navigateHistory(state.historyIndex + 1);
 }
 
 /* --------------------------------------------------------------------------
@@ -474,7 +682,7 @@ async function pollFile() {
     if (text === state.renderedText) return;
 
     const scrollTop = elements.dropZone.scrollTop;
-    renderMarkdown(text);
+    await renderMarkdown(text);
     elements.dropZone.scrollTop = scrollTop;
     updateTocActive();
   } catch {
@@ -672,7 +880,7 @@ function highlightMatches(term) {
       acceptNode(node) {
         const value = node.nodeValue;
         if (!value || !value.trim()) return NodeFilter.FILTER_REJECT;
-        if (node.parentElement?.closest(".code-copy")) {
+        if (node.parentElement?.closest(".code-copy, .mermaid-block")) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
@@ -887,6 +1095,28 @@ async function setupNativeDragAndDrop() {
 }
 
 /* --------------------------------------------------------------------------
+   Focus (reading) mode and print
+   -------------------------------------------------------------------------- */
+
+function setFocusMode(enabled) {
+  state.focusMode = enabled;
+  document.body.classList.toggle("is-focus", enabled);
+  elements.focusToggle.setAttribute("aria-pressed", String(enabled));
+  elements.focusToggle.title = enabled
+    ? "Выйти из режима чтения"
+    : "Режим чтения";
+  elements.focusExit.hidden = !enabled;
+}
+
+function toggleFocusMode() {
+  setFocusMode(!state.focusMode);
+}
+
+function printDocument() {
+  window.print();
+}
+
+/* --------------------------------------------------------------------------
    Events
    -------------------------------------------------------------------------- */
 
@@ -900,6 +1130,12 @@ function bindEvents() {
   elements.noticeClose.addEventListener("click", clearNotice);
 
   elements.themeToggle.addEventListener("click", cycleTheme);
+
+  elements.backButton.addEventListener("click", goBack);
+  elements.forwardButton.addEventListener("click", goForward);
+  elements.printButton.addEventListener("click", printDocument);
+  elements.focusToggle.addEventListener("click", toggleFocusMode);
+  elements.focusExit.addEventListener("click", () => setFocusMode(false));
 
   elements.recentButton.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -990,12 +1226,20 @@ function bindEvents() {
       return;
     }
 
+    if (modifier && event.shiftKey && !event.altKey && event.code === "KeyF") {
+      event.preventDefault();
+      toggleFocusMode();
+      return;
+    }
+
     if (event.key === "Escape") {
       if (!elements.search.hidden) {
         event.preventDefault();
         closeSearch();
       } else if (!elements.recentMenu.hidden) {
         closeRecent();
+      } else if (state.focusMode) {
+        setFocusMode(false);
       }
     }
   });
@@ -1029,6 +1273,8 @@ function init() {
   }
   bindEvents();
   renderRecent();
+  updateHistoryButtons();
+  setFocusMode(false);
   void setupNativeDragAndDrop();
   void setupFileOpened();
 }

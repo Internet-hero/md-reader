@@ -71,6 +71,14 @@
   --success: #1a7f37;
   --success-border: rgba(45, 164, 78, 0.45);
 
+  --cal-tip-bg: #dafbe1;
+  --cal-important: #8250df;
+  --cal-important-bg: #fbefff;
+  --cal-important-border: #d3c3f5;
+  --cal-warning: #9a6700;
+  --cal-warning-bg: #fff8c5;
+  --cal-warning-border: #e4cf7c;
+
   --mark-bg: #ffe08a;
   --mark-text: #1f2328;
   --mark-active-bg: #ffb84d;
@@ -164,6 +172,14 @@
   --success: #3fb950;
   --success-border: rgba(63, 185, 80, 0.4);
 
+  --cal-tip-bg: rgba(63, 185, 80, 0.15);
+  --cal-important: #a371f7;
+  --cal-important-bg: rgba(163, 113, 247, 0.15);
+  --cal-important-border: rgba(163, 113, 247, 0.4);
+  --cal-warning: #d29922;
+  --cal-warning-bg: rgba(187, 128, 9, 0.15);
+  --cal-warning-border: rgba(210, 153, 34, 0.4);
+
   --mark-bg: #826200;
   --mark-text: #fff3d0;
   --mark-active-bg: #a37b00;
@@ -245,6 +261,14 @@
 
     --success: #3fb950;
     --success-border: rgba(63, 185, 80, 0.4);
+
+    --cal-tip-bg: rgba(63, 185, 80, 0.15);
+    --cal-important: #a371f7;
+    --cal-important-bg: rgba(163, 113, 247, 0.15);
+    --cal-important-border: rgba(163, 113, 247, 0.4);
+    --cal-warning: #d29922;
+    --cal-warning-bg: rgba(187, 128, 9, 0.15);
+    --cal-warning-border: rgba(210, 153, 34, 0.4);
 
     --mark-bg: #826200;
     --mark-text: #fff3d0;
@@ -540,6 +564,27 @@ button {
 .open-button {
   flex: 0 0 auto;
   padding-right: 9px;
+}
+
+.icon-button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.icon-button:disabled:hover {
+  color: var(--text-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.nav-history {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--border);
 }
 
 .button__shortcut {
@@ -1165,6 +1210,123 @@ mark.search-mark.is-active {
   margin-bottom: 0.5em;
 }
 
+/* Callouts (GitHub-style alerts) */
+
+.markdown-body:not(.is-empty) .callout {
+  --cal-fg: var(--text-muted);
+  --cal-bg: var(--surface-muted);
+  --cal-border: var(--border);
+}
+
+.markdown-body:not(.is-empty) .callout--note {
+  --cal-fg: var(--accent);
+  --cal-bg: var(--accent-soft);
+  --cal-border: var(--accent-border);
+}
+
+.markdown-body:not(.is-empty) .callout--tip {
+  --cal-fg: var(--success);
+  --cal-bg: var(--cal-tip-bg);
+  --cal-border: var(--success-border);
+}
+
+.markdown-body:not(.is-empty) .callout--important {
+  --cal-fg: var(--cal-important);
+  --cal-bg: var(--cal-important-bg);
+  --cal-border: var(--cal-important-border);
+}
+
+.markdown-body:not(.is-empty) .callout--warning {
+  --cal-fg: var(--cal-warning);
+  --cal-bg: var(--cal-warning-bg);
+  --cal-border: var(--cal-warning-border);
+}
+
+.markdown-body:not(.is-empty) .callout--caution {
+  --cal-fg: var(--danger);
+  --cal-bg: var(--danger-soft);
+  --cal-border: var(--danger-border);
+}
+
+.markdown-body:not(.is-empty) blockquote.callout {
+  margin: 1.25em 0;
+  padding: 12px 16px 12px 14px;
+  color: var(--text);
+  background: var(--cal-bg);
+  border: 1px solid var(--cal-border);
+  border-left: 4px solid var(--cal-border);
+  border-radius: 8px;
+}
+
+.markdown-body:not(.is-empty) blockquote.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .callout__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--cal-fg);
+  font-weight: 650;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.markdown-body .callout__header:only-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .callout__header svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+
+/* Mermaid diagrams */
+
+.markdown-body .mermaid-block {
+  display: flex;
+  justify-content: center;
+  margin: 1.25em 0;
+  padding: 16px 12px;
+  overflow-x: auto;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.markdown-body .mermaid-block > svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-body .mermaid-block.is-error {
+  display: block;
+  padding: 14px 16px;
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.markdown-body:not(.is-empty) p.mermaid-error__message {
+  margin: 0 0 6px;
+  font-weight: 650;
+}
+
+.markdown-body:not(.is-empty) pre.mermaid-error__detail {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  color: var(--text-code);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-code);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
 /* Inline code and code blocks (highlight.js theme is injected from JS) */
 
 .markdown-body:not(.is-empty) code,
@@ -1552,6 +1714,63 @@ body.is-dragging .drop-overlay__card {
 }
 
 /* --------------------------------------------------------------------------
+   Focus (reading) mode
+   -------------------------------------------------------------------------- */
+
+body.is-focus .toolbar,
+body.is-focus .toc {
+  display: none !important;
+}
+
+body.is-focus .workspace {
+  padding: 28px 36px 64px;
+}
+
+body.is-focus .markdown-body {
+  max-width: 900px;
+}
+
+.focus-exit {
+  position: fixed;
+  top: 14px;
+  right: 20px;
+  z-index: 300;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.focus-exit:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.focus-exit:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.focus-exit svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+/* --------------------------------------------------------------------------
    Responsive and motion preferences
    -------------------------------------------------------------------------- */
 
@@ -1608,6 +1827,10 @@ body.is-dragging .drop-overlay__card {
   .button__shortcut {
     display: none;
   }
+
+  .nav-history {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1618,5 +1841,104 @@ body.is-dragging .drop-overlay__card {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print / export to PDF
+   -------------------------------------------------------------------------- */
+
+@media print {
+  :root,
+  :root[data-theme="light"],
+  :root[data-theme="dark"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-muted: #f6f8fa;
+    --surface-subtle: #fafbfc;
+    --surface-inline-code: #eef1f5;
+    --surface-blockquote: #f5f8ff;
+    --text: #1f2328;
+    --text-strong: #101828;
+    --text-muted: #5c6672;
+    --text-secondary: #475467;
+    --text-faint: #3d4652;
+    --text-code: #24292f;
+    --link: #0969da;
+    --link-hover: #0550ae;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-border: #c7d9ff;
+    --blockquote-border: #84adf8;
+    --border: #dde2e9;
+    --border-strong: #c9d2dc;
+    --border-faint: #e4e7ec;
+    --border-table: #d8dee4;
+    --border-code: #e1e6ec;
+    --border-kbd: #d0d7de;
+    --mark-bg: #ffe08a;
+    --mark-text: #1f2328;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --danger-border: #f7c8c3;
+    --danger-text: #7a271a;
+    --success: #1a7f37;
+    --success-border: rgba(45, 164, 78, 0.45);
+    --cal-tip-bg: #dafbe1;
+    --cal-important: #8250df;
+    --cal-important-bg: #fbefff;
+    --cal-important-border: #d3c3f5;
+    --cal-warning: #9a6700;
+    --cal-warning-bg: #fff8c5;
+    --cal-warning-border: #e4cf7c;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    color: #1f2328;
+    background: #ffffff;
+  }
+
+  .toolbar,
+  .toc,
+  .search,
+  .drop-overlay,
+  .notice,
+  .recent-menu,
+  .focus-exit {
+    display: none !important;
+  }
+
+  .app,
+  .app__body,
+  .workspace {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .markdown-body {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: #1f2328;
+    background: #ffffff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 12pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .markdown-body.is-empty {
+    min-height: 0;
+    padding: 0;
+    border: 0;
   }
 }
